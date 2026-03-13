@@ -2,246 +2,200 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>THE WEB3GAME - Digital Edition</title>
+    <title>THE WEB3GAME - Board Edition</title>
     <style>
         :root {
-            --bg: #0a0a0a;
-            --cell-size: clamp(20px, 5.5vw, 45px);
-            --orange: #ff6600; --blue: #2e5bff; --red: #ff3e3e; 
-            --cyan: #00f2ff; --purple: #b300ff; --green: #2ecc71; 
-            --yellow: #f1c40f; --prison: #ffffff;
+            --cell: clamp(20px, 5.8vw, 42px);
+            --bg: #050505;
+            --orange: #ff6a00; --blue: #0077ff; --red: #ff3333;
+            --green: #00cc44; --yellow: #ffdd00; --cyan: #00f2ff;
         }
-
-        body {
-            background-color: var(--bg);
-            color: white;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin: 0;
-            overflow-x: hidden;
-        }
-
-        .header { text-align: center; padding: 10px; }
-        .header h1 { margin: 0; color: #fff; letter-spacing: 2px; }
-
-        #game-container {
-            position: relative;
-            display: grid;
-            grid-template-columns: repeat(16, var(--cell-size));
-            grid-template-rows: repeat(16, var(--cell-size));
-            gap: 1px;
-            background: #333;
-            border: 4px solid #444;
-            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; }
+        
+        #board-container { 
+            position: relative; margin: 20px; 
+            display: grid; grid-template-columns: repeat(16, var(--cell));
+            grid-template-rows: repeat(16, var(--cell));
+            gap: 1px; background: #222; border: 4px solid #444;
         }
 
         .cell {
-            width: var(--cell-size);
-            height: var(--cell-size);
-            background: #1a1a1a;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.6rem;
-            position: relative;
-            font-weight: bold;
+            width: var(--cell); height: var(--cell);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.6rem; font-weight: bold; border: 1px solid rgba(255,255,255,0.05);
         }
 
-        /* Classes de couleurs basées sur l'image */
-        .c-o { background: var(--orange); } .c-b { background: var(--blue); }
-        .c-r { background: var(--red); }    .c-cy { background: var(--cyan); }
-        .c-p { background: var(--purple); } .c-g { background: var(--green); }
-        .c-y { background: var(--yellow); } .c-pr { background: var(--prison); color: black; }
-        .c-check { background: repeating-conic-gradient(#fff 0% 25%, #000 0% 50%) 50% / 15px 15px; }
-
-        /* Symboles */
-        .cell::after { font-size: 1rem; }
-        .s-warn::after { content: '⚠️'; }
-        .s-event::after { content: '❓'; }
-        .s-vs::after { content: '⚔️'; color: orange; font-weight: 900; }
-        .s-jail::after { content: '⛓️'; }
+        /* Styles Couleurs */
+        .cat-crypto { background: var(--orange); }
+        .cat-bitcoin { background: var(--green); }
+        .cat-security { background: var(--red); }
+        .cat-culture { background: var(--blue); }
+        .cat-defi { background: var(--yellow); }
+        .cat-nft { background: var(--cyan); }
 
         #player {
-            width: calc(var(--cell-size) * 0.7);
-            height: calc(var(--cell-size) * 0.7);
-            background: radial-gradient(circle, #fff, gold);
-            border-radius: 50%;
-            position: absolute;
-            z-index: 100;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            box-shadow: 0 0 15px gold;
-            pointer-events: none;
+            width: 70%; height: 70%; background: #fff; border-radius: 50%;
+            position: absolute; z-index: 100; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 15px #fff, 0 0 30px var(--orange);
         }
 
-        .controls {
-            margin-top: 20px;
-            display: flex;
-            gap: 20px;
-            align-items: center;
-            background: #222;
-            padding: 15px 30px;
-            border-radius: 50px;
-        }
-
-        button {
-            background: linear-gradient(135deg, #00ff00, #009900);
-            border: none;
-            padding: 10px 25px;
-            border-radius: 20px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: transform 0.1s;
-        }
-
-        button:active { transform: scale(0.9); }
-        #dice-res { font-size: 1.5rem; font-weight: bold; min-width: 40px; text-align: center; }
-
-        .log { margin-top: 10px; color: #aaa; font-style: italic; }
-
-        /* Modal simple pour les questions */
+        .ui { display: flex; gap: 20px; align-items: center; background: #111; padding: 20px; width: 100%; justify-content: center; border-top: 2px solid #333; }
+        button { padding: 12px 24px; font-weight: bold; cursor: pointer; border-radius: 5px; border: none; }
+        .btn-roll { background: var(--orange); color: white; font-size: 1.2rem; }
+        
         #modal {
-            display: none;
-            position: fixed;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            background: #222;
-            padding: 30px;
-            border: 2px solid gold;
-            z-index: 200;
-            width: 300px;
-            text-align: center;
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #151515; border: 3px solid var(--orange); padding: 30px; z-index: 200;
+            width: 90%; max-width: 500px; text-align: center; box-shadow: 0 0 50px rgba(0,0,0,0.8);
         }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <h1>THE WEB3GAME</h1>
-        <p>Utilisez un dé D10 pour avancer</p>
+    <h1 style="color: var(--orange); margin: 10px 0;">THE WEB3GAME</h1>
+
+    <!-- Zone d'importation CSV (Notion) -->
+    <div style="font-size: 0.8rem; background: #222; padding: 5px 15px; border-radius: 20px; margin-bottom: 10px;">
+        Charger Questions (CSV) : <input type="file" id="csv-file" accept=".csv" style="font-size: 0.7rem;">
     </div>
 
-    <div id="game-container">
+    <div id="board-container">
         <div id="player"></div>
-        <!-- Les 256 cases seront générées ici -->
+        <!-- Les 256 cases seront générées ici par JS -->
     </div>
 
-    <div class="controls">
-        <div id="dice-res">?</div>
-        <button onclick="rollDice()">Lancer le D10</button>
-        <div id="score">Points: 0</div>
+    <div class="ui">
+        <div id="dice-val" style="font-size: 2.5rem;">🎲 ?</div>
+        <button class="btn-roll" onclick="playTurn()">LANCER D10</button>
+        <div style="text-align: left;">
+            <div id="score">Points: 0</div>
+            <div id="pos-info">Case: 0 / 255</div>
+        </div>
     </div>
-
-    <div id="log" class="log">Bienvenue ! Partez de la case D (A16)</div>
 
     <div id="modal">
-        <h3 id="modal-title">QUESTION !</h3>
-        <p id="modal-text"></p>
-        <button onclick="closeModal()">J'ai répondu</button>
+        <h3 id="m-cat" style="color: var(--orange);">CATEGORIE</h3>
+        <p id="m-text" style="font-size: 1.2rem; min-height: 80px;">Ma question s'affiche ici ?</p>
+        <div id="m-answer" style="display:none; color: #00ff88; margin-bottom: 20px; font-style: italic;">Réponse : </div>
+        <button onclick="revealAnswer()">VOIR RÉPONSE</button>
+        <button onclick="closeModal(true)" style="background: #00cc44;">CORRECT (+ pts)</button>
+        <button onclick="closeModal(false)" style="background: #ff3333;">FAUX</button>
     </div>
 
-    <script>
-        const container = document.getElementById('game-container');
-        const cells = [];
-        let playerPosIndex = 0;
-        let points = 0;
+<script>
+    let questions = [];
+    let playerPos = 0;
+    let score = 0;
+    let spiralPath = [];
 
-        // Configuration simplifiée du chemin en spirale (Mapping des coordonnées)
-        // Pour un vrai jeu, il faudrait mapper les 256 cases précisément.
-        // Ici, on crée une spirale logique pour le prototype.
-        const path = [];
-        function generatePath() {
-            let left = 0, top = 0, right = 15, bottom = 15;
-            let currentPath = [];
-            
-            // On commence en A16 (bottom left) et on remonte, puis droite, etc.
-            // Note: C'est une simplification pour la démo
-            for(let i=0; i<256; i++) { path.push(i); } // Temporaire: linéaire pour la démo
-        }
-        generatePath();
-
-        // Création visuelle du plateau
-        function createBoard() {
-            for (let i = 0; i < 256; i++) {
-                const cell = document.createElement('div');
-                cell.className = 'cell';
-                const row = Math.floor(i / 16);
-                const col = i % 16;
-
-                // Application des couleurs de l'image (Exemples)
-                if (row === 0 || row === 15 || col === 0 || col === 15) cell.classList.add('c-b'); // Bord bleu
-                else if (row === 1 || row === 14 || col === 1 || col === 14) cell.classList.add('c-cy'); // Bord cyan
-                
-                // Cases spéciales spécifiques (coordonnées approximatives selon l'image)
-                if (i === 240) { cell.classList.add('c-g'); cell.innerText = "DÉPART"; }
-                if (row >= 7 && row <= 9 && col >= 7 && col <= 9) cell.classList.add('c-check'); // Arrivée
-                
-                // Ajout de quelques symboles au hasard pour le style
-                if (i % 17 === 0) cell.classList.add('s-warn');
-                if (i % 23 === 0) cell.classList.add('s-event');
-                if (i % 31 === 0) cell.classList.add('s-vs');
-                if (i === 16 * 15 + 2) cell.classList.add('s-jail');
-
-                container.appendChild(cell);
-                cells.push(cell);
+    // --- 1. GENERER LA SPIRALE (16x16) ---
+    function generateSpiralIndices() {
+        let matrix = Array(16).fill().map(() => Array(16).fill(null));
+        let x = 0, y = 0, dx = 1, dy = 0;
+        let path = [];
+        
+        for (let i = 0; i < 256; i++) {
+            path.push({x, y});
+            matrix[y][x] = i;
+            if (x + dx < 0 || x + dx >= 16 || y + dy < 0 || y + dy >= 16 || matrix[y+dy][x+dx] !== null) {
+                let temp = dx;
+                dx = -dy;
+                dy = temp;
             }
+            x += dx;
+            y += dy;
+        }
+        return path;
+    }
+
+    // --- 2. DESSINER LE PLATEAU ---
+    function drawBoard() {
+        const container = document.getElementById('board-container');
+        spiralPath = generateSpiralIndices();
+        
+        // On crée une grille visuelle 16x16
+        let cellsElements = [];
+        for(let i=0; i<256; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            // Attribution des couleurs par alternance (Vibecoding style)
+            const cats = ['cat-crypto', 'cat-bitcoin', 'cat-security', 'cat-culture', 'cat-defi', 'cat-nft'];
+            cell.classList.add(cats[i % cats.length]);
+            cell.innerText = i;
+            cellsElements[i] = cell;
         }
 
-        function rollDice() {
-            const roll = Math.floor(Math.random() * 10) + 1;
-            document.getElementById('dice-res').innerText = roll;
-            movePlayer(roll);
-        }
+        // On les place dans l'ordre de la grille (y * 16 + x)
+        let visualGrid = Array(256);
+        spiralPath.forEach((pos, index) => {
+            const visualIndex = pos.y * 16 + pos.x;
+            visualGrid[visualIndex] = cellsElements[index];
+        });
 
-        function movePlayer(steps) {
-            playerPosIndex += steps;
-            if (playerPosIndex >= 255) playerPosIndex = 255;
+        visualGrid.forEach(el => container.appendChild(el));
+    }
 
-            const targetCell = cells[playerPosIndex];
-            const playerMark = document.getElementById('player');
-            
-            playerMark.style.left = targetCell.offsetLeft + "px";
-            playerMark.style.top = targetCell.offsetTop + "px";
+    // --- 3. MOUVEMENT ---
+    function movePlayer(targetIndex) {
+        if(targetIndex > 255) targetIndex = 255;
+        playerPos = targetIndex;
+        const pos = spiralPath[playerPos];
+        const cellSize = document.querySelector('.cell').offsetWidth;
+        
+        const player = document.getElementById('player');
+        player.style.left = (pos.x * (cellSize + 1) + (cellSize*0.15)) + 'px';
+        player.style.top = (pos.y * (cellSize + 1) + (cellSize*0.15)) + 'px';
+        
+        document.getElementById('pos-info').innerText = `Case: ${playerPos} / 255`;
+        setTimeout(showQuestion, 600);
+    }
 
-            setTimeout(() => checkTile(targetCell), 500);
-        }
+    // --- 4. GESTION CSV (NOTION) ---
+    document.getElementById('csv-file').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const text = event.target.result;
+            // Parsing très simple du CSV
+            const rows = text.split('\n').slice(1);
+            questions = rows.map(row => {
+                const cols = row.split(','); // Attention aux virgules dans les questions !
+                return { q: cols[0], a: cols[1], cat: cols[2] || "WEB3" };
+            });
+            alert(questions.length + " questions chargées depuis Notion !");
+        };
+        reader.readAsText(file);
+    });
 
-        function checkTile(cell) {
-            let type = "Standard";
-            if(cell.classList.contains('s-warn')) type = "ALERTE !";
-            if(cell.classList.contains('s-event')) type = "ÉVÉNEMENT MYSTÈRE";
-            if(cell.classList.contains('s-vs')) type = "DUEL 1V1";
-            if(cell.classList.contains('s-jail')) type = "PRISON";
+    function playTurn() {
+        const roll = Math.floor(Math.random() * 10) + 1;
+        document.getElementById('dice-val').innerText = "🎲 " + roll;
+        movePlayer(playerPos + roll);
+    }
 
-            showModal(type);
-        }
-
-        function showModal(title) {
-            const questions = [
-                "Qui a miné le premier bloc Bitcoin ?",
-                "Qu'est-ce qu'un Smart Contract ?",
-                "Quelle est la différence entre Proof of Work et Proof of Stake ?",
-                "En quelle année est né Ethereum ?"
-            ];
+    function showQuestion() {
+        if(questions.length === 0) {
+            document.getElementById('m-text').innerText = "Veuillez importer votre fichier CSV de Notion pour jouer avec vos vraies questions !";
+        } else {
             const q = questions[Math.floor(Math.random()*questions.length)];
-            
-            document.getElementById('modal-title').innerText = title;
-            document.getElementById('modal-text').innerText = q;
-            document.getElementById('modal').style.display = 'block';
+            document.getElementById('m-cat').innerText = q.cat;
+            document.getElementById('m-text').innerText = q.q;
+            document.getElementById('m-answer').innerText = "Réponse : " + q.a;
         }
+        document.getElementById('m-answer').style.display = 'none';
+        document.getElementById('modal').style.display = 'block';
+    }
 
-        function closeModal() {
-            document.getElementById('modal').style.display = 'none';
-            points += 1;
-            document.getElementById('score').innerText = "Points: " + points;
-            document.getElementById('log').innerText = "Bonne réponse ! +1 point";
-        }
+    function revealAnswer() { document.getElementById('m-answer').style.display = 'block'; }
 
-        createBoard();
-        // Position initiale
-        movePlayer(0);
-    </script>
+    function closeModal(correct) {
+        if(correct) score += 10;
+        document.getElementById('score').innerText = "Points: " + score;
+        document.getElementById('modal').style.display = 'none';
+    }
+
+    drawBoard();
+    movePlayer(0);
+</script>
 </body>
 </html>
