@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE WEB3GAME - Digital Edition</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --cell-size: clamp(20px, 5.5vw, 45px);
+            --orange: #ff6600; --blue: #2e5bff; --red: #ff3e3e; 
+            --cyan: #00f2ff; --purple: #b300ff; --green: #2ecc71; 
+            --yellow: #f1c40f; --prison: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .header { text-align: center; padding: 10px; }
+        .header h1 { margin: 0; color: #fff; letter-spacing: 2px; }
+
+        #game-container {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(16, var(--cell-size));
+            grid-template-rows: repeat(16, var(--cell-size));
+            gap: 1px;
+            background: #333;
+            border: 4px solid #444;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6rem;
+            position: relative;
+            font-weight: bold;
+        }
+
+        /* Classes de couleurs basées sur l'image */
+        .c-o { background: var(--orange); } .c-b { background: var(--blue); }
+        .c-r { background: var(--red); }    .c-cy { background: var(--cyan); }
+        .c-p { background: var(--purple); } .c-g { background: var(--green); }
+        .c-y { background: var(--yellow); } .c-pr { background: var(--prison); color: black; }
+        .c-check { background: repeating-conic-gradient(#fff 0% 25%, #000 0% 50%) 50% / 15px 15px; }
+
+        /* Symboles */
+        .cell::after { font-size: 1rem; }
+        .s-warn::after { content: '⚠️'; }
+        .s-event::after { content: '❓'; }
+        .s-vs::after { content: '⚔️'; color: orange; font-weight: 900; }
+        .s-jail::after { content: '⛓️'; }
+
+        #player {
+            width: calc(var(--cell-size) * 0.7);
+            height: calc(var(--cell-size) * 0.7);
+            background: radial-gradient(circle, #fff, gold);
+            border-radius: 50%;
+            position: absolute;
+            z-index: 100;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 15px gold;
+            pointer-events: none;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            background: #222;
+            padding: 15px 30px;
+            border-radius: 50px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00ff00, #009900);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        button:active { transform: scale(0.9); }
+        #dice-res { font-size: 1.5rem; font-weight: bold; min-width: 40px; text-align: center; }
+
+        .log { margin-top: 10px; color: #aaa; font-style: italic; }
+
+        /* Modal simple pour les questions */
+        #modal {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #222;
+            padding: 30px;
+            border: 2px solid gold;
+            z-index: 200;
+            width: 300px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>THE WEB3GAME</h1>
+        <p>Utilisez un dé D10 pour avancer</p>
+    </div>
+
+    <div id="game-container">
+        <div id="player"></div>
+        <!-- Les 256 cases seront générées ici -->
+    </div>
+
+    <div class="controls">
+        <div id="dice-res">?</div>
+        <button onclick="rollDice()">Lancer le D10</button>
+        <div id="score">Points: 0</div>
+    </div>
+
+    <div id="log" class="log">Bienvenue ! Partez de la case D (A16)</div>
+
+    <div id="modal">
+        <h3 id="modal-title">QUESTION !</h3>
+        <p id="modal-text"></p>
+        <button onclick="closeModal()">J'ai répondu</button>
+    </div>
+
+    <script>
+        const container = document.getElementById('game-container');
+        const cells = [];
+        let playerPosIndex = 0;
+        let points = 0;
+
+        // Configuration simplifiée du chemin en spirale (Mapping des coordonnées)
+        // Pour un vrai jeu, il faudrait mapper les 256 cases précisément.
+        // Ici, on crée une spirale logique pour le prototype.
+        const path = [];
+        function generatePath() {
+            let left = 0, top = 0, right = 15, bottom = 15;
+            let currentPath = [];
+            
+            // On commence en A16 (bottom left) et on remonte, puis droite, etc.
+            // Note: C'est une simplification pour la démo
+            for(let i=0; i<256; i++) { path.push(i); } // Temporaire: linéaire pour la démo
+        }
+        generatePath();
+
+        // Création visuelle du plateau
+        function createBoard() {
+            for (let i = 0; i < 256; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                const row = Math.floor(i / 16);
+                const col = i % 16;
+
+                // Application des couleurs de l'image (Exemples)
+                if (row === 0 || row === 15 || col === 0 || col === 15) cell.classList.add('c-b'); // Bord bleu
+                else if (row === 1 || row === 14 || col === 1 || col === 14) cell.classList.add('c-cy'); // Bord cyan
+                
+                // Cases spéciales spécifiques (coordonnées approximatives selon l'image)
+                if (i === 240) { cell.classList.add('c-g'); cell.innerText = "DÉPART"; }
+                if (row >= 7 && row <= 9 && col >= 7 && col <= 9) cell.classList.add('c-check'); // Arrivée
+                
+                // Ajout de quelques symboles au hasard pour le style
+                if (i % 17 === 0) cell.classList.add('s-warn');
+                if (i % 23 === 0) cell.classList.add('s-event');
+                if (i % 31 === 0) cell.classList.add('s-vs');
+                if (i === 16 * 15 + 2) cell.classList.add('s-jail');
+
+                container.appendChild(cell);
+                cells.push(cell);
+            }
+        }
+
+        function rollDice() {
+            const roll = Math.floor(Math.random() * 10) + 1;
+            document.getElementById('dice-res').innerText = roll;
+            movePlayer(roll);
+        }
+
+        function movePlayer(steps) {
+            playerPosIndex += steps;
+            if (playerPosIndex >= 255) playerPosIndex = 255;
+
+            const targetCell = cells[playerPosIndex];
+            const playerMark = document.getElementById('player');
+            
+            playerMark.style.left = targetCell.offsetLeft + "px";
+            playerMark.style.top = targetCell.offsetTop + "px";
+
+            setTimeout(() => checkTile(targetCell), 500);
+        }
+
+        function checkTile(cell) {
+            let type = "Standard";
+            if(cell.classList.contains('s-warn')) type = "ALERTE !";
+            if(cell.classList.contains('s-event')) type = "ÉVÉNEMENT MYSTÈRE";
+            if(cell.classList.contains('s-vs')) type = "DUEL 1V1";
+            if(cell.classList.contains('s-jail')) type = "PRISON";
+
+            showModal(type);
+        }
+
+        function showModal(title) {
+            const questions = [
+                "Qui a miné le premier bloc Bitcoin ?",
+                "Qu'est-ce qu'un Smart Contract ?",
+                "Quelle est la différence entre Proof of Work et Proof of Stake ?",
+                "En quelle année est né Ethereum ?"
+            ];
+            const q = questions[Math.floor(Math.random()*questions.length)];
+            
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = q;
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+            points += 1;
+            document.getElementById('score').innerText = "Points: " + points;
+            document.getElementById('log').innerText = "Bonne réponse ! +1 point";
+        }
+
+        createBoard();
+        // Position initiale
+        movePlayer(0);
+    </script>
+</body>
+</html>
